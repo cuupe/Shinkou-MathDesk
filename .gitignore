@@ -1,0 +1,28 @@
+# Build artifacts & compiled binaries
+out/
+build/
+dist/
+release/
+*.o
+*.obj
+*.res
+*.exe
+*.dll
+*.lib
+*.a
+*.so
+*.dylib
+*.zip
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Editor & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.tmp

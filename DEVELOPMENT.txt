@@ -1,0 +1,331 @@
+﻿Shinkou MathDesk 2.0   /   构建、接口和测试记录
+
+1. 文件
+
+  ShinkouMathDesk.exe Windows 中文图形界面，可单独运行
+  mathcli.exe        同一计算引擎的命令行程序
+  bench.exe          单线程表达式和矩阵性能基准
+  check.bat          命令行自检与基准测试
+  build-win.bat      使用 32 位 MinGW-w64 GCC 构建
+  Makefile           本地构建、Linux 测试和 Windows 交叉编译
+  src/calc.h         表达式、符号、数值、概率和多项式接口
+  src/ast.h          内部表达式树和原始数字记号
+  src/risch.h        新增积分与恒等检验接口
+  src/solver.c       ANTI 和 RISCH 流程、证明状态与回退
+  src/exact.c        有理数、多项式和有理函数运算及溢出传播
+  src/ratint.c       纯有理函数的 Hermite 降阶、实分式与有限根和
+  src/dtower.c       Q(x)(t) 域上的除法、特殊因子、降阶、留数和幂系数
+  src/rde.c          指数型有理微分方程的极点界、次数界及有理高斯消元
+  src/logcoef.c      对数扩张中 y′+c·g=h 的求解
+  src/euler.c        二次根式的有理参数化
+  src/weier.c        圆函数与双曲函数的有理化及链式法则核验
+  src/substitute.inc 递归代换、可逆仿射指数与对数代换、分部降阶
+  src/ansatz.c       从输入因子生成候选并求有限 Laurent 多项式系数
+  src/bigint.c       任意精度精确整数 BigInt、有理数 BigQ、Arena 内存池与精确线性代数
+  src/dfield.c       任意高度递归微分域塔 DFTower、子结式 PRS、动态分裂 GCD 与 Q[x] 分解
+  src/rtower.c       AST 至微分塔编译器、Risch 结构定理、基根指数细化与复-实符号实化器
+  src/risch_rde.c    任意多层递归 Risch 微分方程 (RDE)、参数 RDE、有限积分与参数对数导数
+  src/risch_trans.c  完整超越 Risch 积分引擎（Hermite、Rothstein-Trager、Rioboo LogToAtan）
+  src/risch_alg.c    代数与混合 Risch 引擎（Chebyshev、亏格 0、Trager 超椭圆 Pell/Cantor、混合 RDE）
+  src/exactcheck.c   稀疏多项式、辅助量与精确导数残差
+  tools/verify_risch.py      150 个独立验算样例，需 Python 3 与 SymPy
+  tools/verify_full_risch.py 完整 Risch 通用积分独立 SymPy 符号求导验算脚本
+  src/expr.c         解析、后缀指令、常数折叠、符号运算与多项式提取
+  src/differentiate.inc  高阶、混合求导及推导日志
+  src/integrate.inc  换元、分部、三角递推、部分分式等
+  src/extra.inc      嵌套换元、半角换元、特殊函数规则
+  src/expoly.inc     多项式待定系数法
+  src/binomial.inc   共轭根合并及实部分式积分
+  src/logs.inc       对数、二重对数与 Clausen 函数规则
+  src/series.inc     整函数系数递推及收敛级数
+  src/logseries.inc  可变指数幂的对数级数
+  src/special.c      特殊函数的实数求值
+  src/proof.c        闭式求导抽查与多重积分逐层核对
+  src/multi.c        标量场与向量场微分、隐函数求导
+  src/complex_calc.c 独立的复数求值器
+  src/big.c          大整数和高精度十进制求值器
+  vendor/mpdec/      mpdecimal 4.0.1 C 源码及许可证，https://www.bytereef.org/mpdecimal/
+  src/family.c       逐项代入独立参数 t，批量运行同一个符号引擎
+  src/unitratio.inc  实二次因式分解、共轭根及多项式分子
+  src/logistic.inc   二次指数分母的级数积分和截断误差上界
+  src/hp.c           十进制复数四则运算与初等函数
+  src/htree.c        精密公式语法树，十进制字面量与常量折叠
+  src/hjet.c         截断泰勒代数与高阶、混合偏导
+  src/hquad.c        直线段高斯求积与多项式积分
+  src/hmultiple.c    多项式变限的二重、三重积分
+  src/hmatrix.c      精密矩阵与线性方程组
+  src/hfields.c      精密标量场、向量场及隐函数
+  src/hwork.c        跨模式计算分派、牛顿迭代、复数原函数抽查
+  tools/verify_seven.py   可选的独立验证脚本，需另装 Python 3 与 SymPy
+  src/numeric.c      数值求导、区间求根和嵌套积分
+  src/poly.c         多项式四则运算及数值复根
+  src/prob.c         概率函数与样本统计
+  src/matrix.c       矩阵输入、消元及 SIMD 分派
+  src/work.c         26 种模式、参数校验、结果与绘图模型
+  src/view.c         坐标变换、范围估计、曲线采样和裁剪
+  src/win.c          Unicode 窗口、输入校验与后台计算线程
+  src/graph.c        图表缓存、鼠标操作、刻度及曲线
+  src/gpu.c          运行时加载 Direct2D 及硬件目标管理
+  src/cli.c          命令行参数、UTF-8 输出与集成自检
+  tests/             38 套 C 测试和一个性能基准
+
+2. 编译
+
+随包附带的 .inc 文件由 expr.c 或 solver.c 直接包含。构建请保留 vendor 目录和 COPYRIGHT.txt。
+可执行文件静态编入 mpdecimal。完整项目可离线构建，运行时不调用 Python 或在线服务。
+源代码包不含 EXE，check.bat 在 Windows 编译成功后使用。
+
+使用 C99。源文件编码 UTF-8。发布版用 MinGW-w64 GCC 14.2 的 i686 win32 线程构建。
+编译工具链在开发机运行，目标机不需要安装编译器。
+在 Windows 上把带有 MSVCRT 运行库的 i686-w64-mingw32-gcc 放入 PATH，
+然后运行 build-win.bat。若编译器名称为 gcc.exe，可先执行 set WINCC=gcc.exe。
+如需 XP 目标，请确认此 gcc 的目标架构是 i686-w64-mingw32，运行库是 MSVCRT。
+
+在带 GNU Make 的 Linux 开发机上执行以下命令。
+  make                    构建本机命令行程序 out/mathcli
+  make test               编译并运行全部本机测试
+  make benchmark          运行单线程基准
+  make windows            构建 Windows 32 位图形界面、命令行和性能基准
+  make windows WINCC=i686-w64-mingw32-gcc-win32
+  make clean              清理本机 out 目录
+
+若源码包中已有 EXE，使用 make -B windows 可强制重建。
+以 -O3 优化，通用代码用 -march=i486，保留标准浮点语义。
+不宜对整个工程开启 -march=native、-mavx2 或 -ffast-math。
+仅向量内核使用函数级的 SSE2 或 AVX2 目标属性。
+matrix_init 在主线程启动时调用一次。通过 CPUID、系统特性及 XCR0 确认指令集可用性。
+编译时可用 -DCALC_SCALAR 关闭向量路径，或 -DCALC_SSE2_ONLY 关闭 AVX2 路径。
+
+3. 命令行示例
+
+在 Windows 命令提示符下进入程序目录。含空格和运算符的参数用双引号包围。
+  mathcli.exe --steps risch x "exp(x)/(1+exp(2*x))"
+  mathcli.exe --steps risch x "(1+ln(x))/(1+x*ln(x))^3"
+  mathcli.exe --steps risch x "((2*x+1)*exp(x)+1)/(2*sqrt(x+exp(-x)))"
+  mathcli.exe --steps risch x "exp(exp(3*x+1))"
+  mathcli.exe --steps risch x "1/(x^5+x+1)"
+  mathcli.exe --steps family x "1/(1+x^t)" 1 6
+  mathcli.exe --steps anti x "(1+x^2)/(1+x^4)"
+  mathcli.exe --steps anti x "1/(1+exp(x^2))"
+  mathcli.exe --steps anti x "exp(i*x)"
+  mathcli.exe --digits 80 eval "1/3+sqrt(2)*i"
+  mathcli.exe --digits 60 jet x "exp(i*x)" 101 0
+  mathcli.exe --digits 60 mixed "exp(i*x*y)" xy 1 2 0
+  mathcli.exe --digits 60 newton x "x^2+1=0" "1+i"
+  mathcli.exe --digits 60 int "exp(-x^2)" 0 1
+  mathcli.exe --digits 60 line z "z^2" 0 "1+i"
+  mathcli.exe --digits 60 int2 "i*x+y" 0 1 0 "1-x"
+  mathcli.exe --digits 80 int3 1 0 1 0 "1-x" 0 "1-x-y"
+  mathcli.exe --digits 50 matrix solve "1 i;i 2" "1+i;2+i"
+  mathcli.exe --digits 50 matrix adjoint "1 i;2 1+i"
+  mathcli.exe --help
+  mathcli.exe --cpu
+  mathcli.exe --self-test
+  mathcli.exe eval "sin(pi/6)+2x" 3
+  mathcli.exe eval "sin(x)^2+cos(x)^2=1" 2.5
+  mathcli.exe plot "sin(x)" "cos(x)" "" "-pi" "pi"
+  mathcli.exe solve "cos(x)=x" 0 1
+  mathcli.exe poly info "(x-1)^2" 3
+  mathcli.exe poly roots "(x-1)(x+2)(x^2+1)"
+  mathcli.exe poly div "(x+1)^3" "x-1"
+  mathcli.exe diff x "sin(x)*exp(-x/4)"
+  mathcli.exe dval xx "sin(x)" "pi/2"
+  mathcli.exe grad "x^2*y+sin(z)" 2 3 0
+  mathcli.exe anti x "1/(1+x^2)"
+  mathcli.exe int "exp(-x^2)" -1 1 1e-9
+  mathcli.exe int2 "x+y" 0 1 0 "1-x"
+  mathcli.exe int3 "1" 0 1 0 "1-x" 0 "1-x-y"
+  mathcli.exe prob "binom(10,3,0.5)"
+  mathcli.exe stats "12 18 19 23 29 32 35 40"
+  mathcli.exe matrix solve "2 1;1 -1" "7;2"
+  mathcli.exe matrix inv "2 1;1 2"
+  mathcli.exe --steps diff x "sin(x)" 1000000
+  mathcli.exe --steps mixed "x^3*y^2" xxy 1 2 0
+  mathcli.exe --steps multi hessian "x^2*y+sin(y*z)" 1 2 0
+  mathcli.exe --steps multi dir "x^2+y^2" 1 2 0 3 4 0
+  mathcli.exe --steps vector curl "-y" x 0 1 2 0
+  mathcli.exe --steps implicit y "x^2+y^2=25" 3 4 0
+  mathcli.exe --steps param x "x*y" 0 z
+  mathcli.exe --steps anti x "x^2*exp(-x^2)"
+  mathcli.exe --steps anti x "exp(sin(x))"
+  mathcli.exe --steps anti x "x^x"
+  mathcli.exe complex "z^2" "3+4i"
+  mathcli.exe big "1000!" 0
+  mathcli.exe big "sqrt(2)" 100
+
+缺省求值坐标为 0，默认积分容差为 1e-8。plot 命令输出数值表。
+poly info 的第二个实参为求值点，roots 只需一个多项式。矩阵一元操作只需 A。
+返回码 0 表示成功，1 表示计算失败，2 表示命令参数有误，3 表示分配失败。
+命令行输出编码为 UTF-8，旧版控制台显示中文异常时可重定向到文本文件。
+
+4. 求解方法与边界
+
+调用者将 Answer 用 calloc 分配到堆上，填好 Request，调用 calculate，最后用 discard 释放。
+calc.h 中 var 取 0、1、2 代表 x、y、z。表达式对象用 expr_free 释放。
+expr_as_x 是破坏性重绑定，只用于含参定积分已完成端点代入、且不再需要原树时。
+expr_nth 支持 32 位无符号正整数阶数，expr_mixed 按变量串顺序求导。
+连续若干阶可用周期、幂函数通式、莱布尼茨公式等合并。一般模式每组最多迭代 512 次。
+实数输入上限 1023 字符，语法树深度上限 128，符号工作区 8192 节点。
+结果字符串通常限 16384 字节。单次步骤日志约 1 MiB，截断时保留结果并提示。
+
+新增的初等性判定与求导核验
+  GUI、命令行和批量计算通过 calculate 调用 symbolic_report。下层函数返回
+  1 代表可展开的表达式，2 代表有限根和，-1 代表有非初等性证明，0 代表未判定。
+  命令行对完成判定以及“未判定”均返回 0。使用 C 接口时按各分支的返回值区分。
+  原来的 expr_anti 和 expr_integral 仍为传统规则接口，直接调用它们不会进入整个流程。
+  RISCH 需要符号恒等式或分步证书。ANTI 优先保留简洁实表达式并可使用特殊函数与级数。
+
+  1. 按原始数字记号构造约分分数。Q 用带溢出检查的有符号 64 位分子、分母表示。
+     Q[x] 次数至多 48。分母可逆且次数保持时，可先在模 10007 下证明互素。
+     公因式无法排除时退回有理数 Euclid 除法。数值计算所用的 mpdecimal 不扩大这一范围。
+  2. 对有理函数先作长除，再用无平方因子分解和扩展 Euclid 算法逐层降低极点阶数。
+     剩余真分式按实一次、二次因式合并。无法展开时对单根保留有限对数和，
+     检验分差恒等式以及 P(α)/S′(α) 作为对数系数的正确性。
+  3. 对 R·exp(Q)，其中 R、Q 是有理函数，Q 非常数，解 y′ + Q′y = R。
+     由有限极点的阶数和无穷远次数给出分母 T 与分子 Y 的界。逐幂匹配后精确消元。
+     只有覆盖所有可能解的必要条件发生矛盾，才由 Liouville 定理推出非初等性。
+  4. 对一个超越生成元 t = exp(U) 或 t = ln(U)，U 为非常数有理函数，
+     在 Q(x)[t] 中通分、约分并作多项式除法。扩张次数上限 32，中间运算也受限。
+     指数情形先分离特殊因子 t 的负幂。对正规重极点提取完整导数 D(Y/w)。
+     对无重根分母 B、分子 N 求 H ≡ N/(DB) mod B。沿 B(α)=0 的导数满足
+     B_t(α)·D(H(α)) = (H_x B_t − H_t B_x)(α)。余式非零说明存在非常数留数。
+     若留数均为常数，就按根组合对数。指数情形还需扣除 U′·trace(H)。
+     指数各幂解 y′+k U′y=h。对数的正幂按降序解 y′+c U′/U=h，c 为常数。
+     剩余有理部分回到第 2 步，最终代回原变量。
+  5. 对有理参数化可用的二次根式使用 Euler 代换。公共一次相位的三角有理式
+     用正切半角或双曲指数代换，公共角归一化后的最大倍数为 23。
+     还支持部分嵌套可逆代换及分部积分。一般递归换元尝试至多四层，
+     构造搜索从输入取至多 8 个基本因子，试至多 96 个组合，前因子幂次 −2 至 4。
+     候选必须重新解析并通过精确求导。构造失败不能作为非初等性证据。
+  6. 独立核验器逐节点计算值与导数，将已知根式关系用于降幂，并对有理式通分。
+     相乘后的分子恒等于零即通过。允许 64 个符号、单个多项式至多 1536 个单项式，
+     并设置总运算和内存预算。表达式过长时可能只能保留分步证书。
+     复对数选局部分支。绝对值求导要求内层非零，所有约分均保留原定义域的限制。
+
+  完整通用 Risch 积分引擎（Shinkou MathDesk 2.0 新增 6 个核心模块）
+  7. 任意精度精确代数基础（src/bigint.c）：基于统一 RischArena 内存与步数预算池的
+     BigInt（64 位内联 SSO + 无符号 Knuth D 除法）与 BigQ 精确分数，提供全精度
+     有理高斯消元（RREF、线性方程组与零空间基），彻底消除 64 位整数溢出瓶颈。
+  8. 任意高度递归微分域塔与多项式算法（src/dfield.c）：支持常数扩张（参数 y/z、π、e、
+     代数常数如 √d、虚数单位 i）与任意多层混合单变量、对数、指数和代数扩张。实现
+     Cohen 3.3.7 子结式 PRS、D5 动态分裂模 GCD、常量域 C 上展平线性方程求解以及
+     Yun 无平方分解 + Cantor-Zassenhaus + 二次 Hensel 提升的 Q[x] 完整因式分解。
+  9. Risch 结构定理与符号实化（src/rtower.c）：在每次添加对数或指数生成元时，依据
+     Risch 结构定理（Bronstein 定理 9.3.1）严格检测代数相关性（如 ln(x^2)=2*ln(x)、
+     exp(x)*exp(2x)=exp(3x)、exp(ln(x)/2) 等），对有理倍数指数自动基根细化，对
+     Q(x) 对数宗量作 Q[x] 不可约分解；对三角与双曲函数转入复指数塔后在输出时进行
+     精确共轭配对实化，消去虚数单位 i。
+  10. 递归 RDE、参数 RDE 与有限积分（src/risch_rde.c，Bronstein 第 6–7 章）：支持任意高度
+      微分域塔上的正规极点界（结式整数根）、特殊极点界（参数对数导数）、三次情形的
+      多项式次数界与规范变换、SPDE 递归降阶及参数化单首多项式 RDE。
+  11. 完整超越 Risch 积分器（src/risch_trans.c，Bronstein 第 5、8 章）：按层递归执行
+      Hermite 降阶、Rothstein-Trager / Lazard-Rioboo-Trager 对数部分求解（常数留数
+      判定、Rioboo LogToAtan 实化、二次与复共轭实化、三次及以上精确 RootSum）、
+      原初层多项式递归降阶及超指数层 Laurent 系数 RDE 求解。
+  12. 代数与混合 Risch 积分器（src/risch_alg.c）：
+      - Chebyshev (1853) 二项式微分决策过程（充要判定与精确有理化）；
+      - 亏格 0 代数域（线性、任意系数二次根式——含非平方首项与负首项在 Q(√a)/Q(√Δ)
+        常数扩张上的广义欧拉参数化、以及莫比乌斯线性分式 n 次根）；
+      - Trager 超椭圆积分算法（代数 Hermite 降阶含分歧极点与无穷远约化、多项式连分数
+        精确 Pell 求解提取伪椭圆对数、以及对奇素数 p1, p2 ≥ 5 好约化下的模连分数与
+        Mumford 表示 Cantor 算法挠点证明）；
+      - 混合代数-超越 RDE（f1·R^(p/q)）、双射根式/指数换元（严格保持初等可积性与
+        非初等性证明）以及反三角（asin/acos）分部降阶。
+  纯符号的未判定、预算上限中止及启发式搜索均严格返回 0，绝不伪造非初等性证明（-1）。
+
+传统路径的 expr_integral 构造闭式原函数，省略积分常数。
+  优先查找基本原函数、比例微分、分部积分、降幂及有理式分解。
+  常规有理式因式分解范围有限。另对 a*t^m/(b+c*t^n) 中的一类用共轭根成对积分，
+  支持 3 ≤ n ≤ 18 与 0 ≤ m < n，部分参数或过长结果仍可能失败。
+  对含指数、三角函数的乘积，设原函数的未知系数为多项式，求导后匹配系数。
+  该路径的多项式分子最高 32 次，指数或相位最高 16 次，分母最高 12 次。
+  失败时还会尝试其他规则。允许两层变换，设有搜索次数、深度与输出长度限制。
+  普通符号树使用双精度常数。分式化简、因式分解等会使用浮点运算和容差。
+  用至多 12 个固定测试点比较 F' 与被积式。比例误差以 max(1,|f|) 为分母。
+  优先用符号导数，无法代回时尝试数值微分。无有效样本时会说明未查。
+  抽查可能漏掉分支、孤立奇点、病态系数等问题。跨分支的原函数常数可能不同。
+  普通定积分始终另做自适应数值求积。含参变限表达式依赖全区间连续的前提。
+
+calculate 的 ANTI 流程另含三种级数方法，不能直接把级数输出交给 expr_parse。
+  logistic_primitive 对满足条件的 k/(a+b exp(Q)) 作几何展开并逐项积分。
+  a、b 为正，Q 为二次项系数为正的二次式。给出可直接使用的截断余项估计。
+  log_primitive 求正实数域上的 t^P(t)，P 为支持的多项式，结构次数上限 1024。
+  entire_primitive 用复合函数的系数递推处理部分整函数，支持多项式运算、
+  非负整数幂、除以非零常量及 exp、sin、cos、sinh、cosh 的一部分复合。
+  递推最多分配 192 组序列。预览按至多 512 阶生成，最高显示十个非零项。
+  直接通项和无限递推定义原函数。预览系数为数值近似，不提供截断误差界。
+  未找到表达式只表示当前方法未覆盖。实现没有完整的 Risch 初等可积性判定。
+
+使用 calculate_digits 运行共享精度的数值模式。digits=0 采用自动精度。
+  默认给 32 个保护位，视输入的字面量长度和科学计数法指数增补。内部最多 11000 位。
+  原始数字不先转换为 double。复数按两项十进制表示。高精度运算使用 CPU。
+  实数符号公式的常量处理仍以双精度为主。含 i 的符号树以独立标志保留虚数单位。
+  精密点求导的阶数接受 1 到 2147483647。通用泰勒递推需要 (nx+1)(ny+1)(nz+1)
+  个系数位置，最多 8192 个，受精度、节点数及卷积工作量制约。部分函数走直接公式。
+  一维多项式求积尝试展开至 2048 次。一般函数的自适应高斯求积至多 24000 个采样点。
+  多重积分限制为 2048 个非零项，每个变量最高 4095 次，另有工作量上限。
+  --digits diff 在命令行解释为 jet 并可在阶数后传坐标。普通 diff 输出符号结果。
+  所有精密求值和数值校验均有舍入误差，接近零的分量需要按实际问题尺度解释。
+
+5. 验证范围
+
+在 Linux x86-64 / Windows MinGW-w64 上，以下配置均通过 38 套 C 测试与 43 项命令行自检。
+  默认 -O3，运行时选中 AVX2
+  -O3 -DCALC_SSE2_ONLY，运行时选中 SSE2
+  -O3 -mfpmath=387 -DCALC_SCALAR，标量与 x87 浮点
+  -O1 -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie，关闭泄漏检测
+
+默认配置的检查计数
+  表达式 708，高阶和混合偏导 643，符号积分 1216，待定系数 571，二项式分母 3412
+  整函数级数 472，特殊函数 456，数值运算 81，数值步骤 98
+  复数 399，高精度 31，概率统计和多项式 106，矩阵 76396
+  基本流程 155，进阶流程 228，另有曲线裁剪、极点、缩放与刻度测试
+  高精度复数 102，精密场计算 154，泰勒导数 496，误差函数级数 931
+  精密直线与多重积分各一套，另有七道原函数和跨模式工作流回归测试
+
+  新增微分扩张及工作流 133，指数方程 846，对数系数 794，精确求导 385，
+  构造搜索 96，三角代换 323，另有有理数与多项式、有理函数降阶、Euler 代换测试。
+
+  新增完整 Risch 引擎专项测试：BigInt/BigQ 精确算术、任意高度微分域塔与 Q[x] 分解、
+  AST 塔编译与 Risch 结构定理实化、递归/参数 RDE、超越 Risch 57 项、代数与混合 Risch 45 项。
+  在项目根目录运行 python tools/verify_full_risch.py ./mathcli.exe 可独立复现 98 个高难度
+  通用 Risch 积分与非初等性证明用例的 SymPy 符号求导验算。
+
+在项目根目录运行 python3 tools/verify_risch.py ./out/mathcli 可重现 150 个独立核验。
+其中 80 个固定种子生成的有理式含 36 个根和。对有限根和，脚本验证分母和导数
+互素、分子次数以及各根的留数表达式，以插值恒等式得到导数。另有 64 个生成的
+指数和对数式、6 个复合案例。以上为外部测试，计算器自身运行无需 Python。
+在项目根目录运行 python3 tools/verify_seven.py ./out/mathcli 可独立检查七题。
+Windows 下用 py tools/verify_seven.py mathcli.exe。此脚本读取命令行的实际输出，
+将整数、有理数和根式按精确形式处理，对奇数指数分别取 x<−1、x>−1 上的符号，
+用 SymPy 求导并验证 F′−f 为零。程序自身运行与上述 32 套 C 测试不需要 Python。
+check.bat 运行 Windows 自检及单线程速度基准。实际速度取决于硬件、系统与编译器。
+
+Windows 发布文件通过交叉编译及静态检查。三个程序均为 32 位 x86 PE，
+子系统版本 5.01。图形界面直接导入 GDI32、USER32、KERNEL32、msvcrt。
+命令行和性能基准仅直接导入 KERNEL32 和 msvcrt。
+Direct2D 通过系统目录绝对路径按需加载，在绘制失败时整帧切回 GDI。
+未运行实际 Windows 程序，XP 兼容性、窗口布局及图形驱动行为仍需实机验证。
+
+6. Windows 复核步骤
+
+  双击 check.bat，预期 43 项 PASS，矩阵基准两行校验和一致。
+  启动后运行 Risch 初等积分，确认 atan(exp(x))，按 F6 查看留数检验。
+  切换到参数批量不定积分，确认 6 / 6，按 F6 检查 6 组步骤。
+  切换函数图像，载入示例，检查图例、坐标、鼠标读数、拖动和复制图像。
+  用“选择例题”计算 x^2*exp(-x^2)，按 F6 检查配方、回代及复制步骤。
+  检查 x^x 的级数和 sin(x) 第 100 万阶导。再试复数 z^2 和大数 1000!。
+  在方程模式运行示例，检查三个实根和对应标记。
+  在定积分模式运行示例，检查阴影和数值 2。
+  输入 sin( 测试括号错误提示，输入 sqrt(-1) 测试定义域提示。
+  运行矩阵方程示例，确认多行数据能正常输入和复制。
+  在可创建硬件目标的机器上检查图形后端标记，在旧系统上检查 GDI 回退。
+
+
+7. 算法背景阅读
+
+  Wolfram MathWorld 的 Risch Algorithm 条目介绍了扩张塔，并列出本次混合指数根式测试的来源。
+  https://mathworld.wolfram.com/RischAlgorithm.html
+  FriCAS 项目说明介绍了初等性判定和特殊函数扩展的区别。
+  https://wiki.fricas.org/SymbolicIntegration
+  本程序的积分器以 C 实现，运行时不调用上述服务或第三方代数系统。
